@@ -12,32 +12,31 @@ import java.util.stream.Collectors;
  * Enforces monotonic dataVersion updates: any new update or delete
  * must have version ≥ current cache version or else throws.
  *
- * @param <E> Entity type implementing VersionedEntity<V>
- * @param <V> Version type (must be Comparable)
+ * @param <E> Entity type implementing Entity
  */
-public class VersionedCache<E extends VersionedEntity<V>, V extends Comparable<V>> {
+public class Cache<E extends Entity> {
 
     private final Map<String, E> entitiesById = new HashMap<>();
-    private final NavigableMap<V, Set<String>> versionIndex = new TreeMap<>();
+    private final NavigableMap<Long, Set<String>> versionIndex = new TreeMap<>();
 
 
-    private final Map<String, V> deletedIdsToVersion = new HashMap<>();
-    private final NavigableMap<V, Set<String>> deletedIndex = new TreeMap<>();
+    private final Map<String, Long> deletedIdsToVersion = new HashMap<>();
+    private final NavigableMap<Long, Set<String>> deletedIndex = new TreeMap<>();
 
     private final ReadWriteLock rwLock = new ReentrantReadWriteLock(true);
 
-    private volatile V currentVersion;
+    private volatile Long currentVersion;
 
-    public VersionedCache() {
+    public Cache() {
         currentVersion = null;
     }
 
-    public VersionedCache(V initialVersion) {
+    public Cache(Long initialVersion) {
         currentVersion = initialVersion;
     }
 
-    public void applyDeltaToCache(CacheDelta<E, V> delta) {
-        V responseVersion = delta.nextDataVersion();
+    public void applyDeltaToCache(CacheDelta<E> delta) {
+        Long responseVersion = delta.nextDataVersion();
         checkVersion(responseVersion);
 
         rwLock.writeLock().lock();
@@ -74,7 +73,7 @@ public class VersionedCache<E extends VersionedEntity<V>, V extends Comparable<V
      *
      * @throws IllegalArgumentException if deletionVersion < currentVersion
      */
-    private void delete(String id, V deletionVersion) {
+    private void delete(String id, Long deletionVersion) {
         removeFromCache(id);
 
         deletedIdsToVersion.put(id, deletionVersion);
@@ -84,7 +83,7 @@ public class VersionedCache<E extends VersionedEntity<V>, V extends Comparable<V
     private void removeFromCache(String id) {
         E oldEntity = entitiesById.remove(id);
         if (oldEntity != null) {
-            V oldVersion = oldEntity.getDataVersion();
+            Long oldVersion = oldEntity.getDataVersion();
             Set<String> ids = versionIndex.get(oldVersion);
             ids.remove(id);
             if (ids.isEmpty()) {
@@ -93,7 +92,7 @@ public class VersionedCache<E extends VersionedEntity<V>, V extends Comparable<V
             return;
         }
 
-        V oldVersion = deletedIdsToVersion.remove(id);
+        Long oldVersion = deletedIdsToVersion.remove(id);
         if (oldVersion == null) return;
 
         Set<String> ids = deletedIndex.get(oldVersion);
@@ -103,7 +102,7 @@ public class VersionedCache<E extends VersionedEntity<V>, V extends Comparable<V
         }
     }
 
-    public CacheDelta<E, V> getDelta(V version) {
+    public CacheDelta<E> getDelta(Long version) {
         rwLock.readLock().lock();
         try {
             return new CacheDelta<>(
@@ -116,7 +115,7 @@ public class VersionedCache<E extends VersionedEntity<V>, V extends Comparable<V
         }
     }
 
-    private List<E> getEntitiesFromVersion(V fromVersion) {
+    private List<E> getEntitiesFromVersion(Long fromVersion) {
         return versionIndex.tailMap(fromVersion, true).values().stream()
                 .flatMap(Set::stream)
                 .map(entitiesById::get)
@@ -124,7 +123,7 @@ public class VersionedCache<E extends VersionedEntity<V>, V extends Comparable<V
                 .collect(Collectors.toList());
     }
 
-    private List<String> getDeletedFromVersion(V fromVersion) {
+    private List<String> getDeletedFromVersion(Long fromVersion) {
         return deletedIndex.tailMap(fromVersion, true).values().stream()
                 .flatMap(Set::stream)
                 .collect(Collectors.toList());
@@ -133,15 +132,15 @@ public class VersionedCache<E extends VersionedEntity<V>, V extends Comparable<V
     /**
      * Gets the current highest version in the cache.
      */
-    public V getCurrentVersion() {
+    public Long getCurrentVersion() {
         return currentVersion;
     }
 
-    public void commit(V newVersion) {
+    public void commit(Long newVersion) {
         currentVersion = newVersion;
     }
 
-    public void checkVersion(V newVersion) {
+    public void checkVersion(Long newVersion) {
         if (currentVersion != null && newVersion.compareTo(currentVersion) < 0) {
             throw new IllegalArgumentException(
                     "New version " + newVersion + " is older than current cache version " + currentVersion);

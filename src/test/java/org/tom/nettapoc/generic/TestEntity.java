@@ -1,18 +1,18 @@
 package org.tom.nettapoc.generic;
 
-public class TestEntity extends VersionedEntity<Integer> {
-    private String id;
-    private String value;
-    private Integer dataVersion;
+public class TestEntity extends Entity {
+    private final String id;
+    private final String value;
+    private final Long dataVersion;
 
-    public TestEntity(String id, String value, Integer dataVersion) {
+    public TestEntity(String id, String value, Long dataVersion) {
         this.id = id;
         this.value = value;
         this.dataVersion = dataVersion;
     }
 
     @Override
-    public Integer getDataVersion() {
+    public Long getDataVersion() {
         return dataVersion;
     }
 
