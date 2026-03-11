@@ -1,7 +1,11 @@
+import net.ltgt.gradle.errorprone.CheckSeverity
+
 plugins {
     id 'java'
+    id 'checkstyle'
     id 'org.springframework.boot' version '3.5.3'
     id 'io.spring.dependency-management' version '1.1.7'
+    id "net.ltgt.errorprone" version "4.0.1"
 }
 
 group = 'org.tom'
@@ -13,6 +17,11 @@ java {
     }
 }
 
+checkstyle {
+    toolVersion = '13.3.0'
+    configFile = file("config/checkstyle/checkstyle.xml")
+}
+
 repositories {
     mavenCentral()
 }
@@ -20,8 +29,42 @@ repositories {
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+    compileOnly "org.jspecify:jspecify:1.0.0"
+    errorprone "com.google.errorprone:error_prone_core:2.41.0"
+    errorprone "com.uber.nullaway:nullaway:0.10.23"
+
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.errorprone {
+        allErrorsAsWarnings = false
+        disableWarningsInGeneratedCode = true
+
+        check("NullAway", CheckSeverity.ERROR)
+
+        option("NullAway:AnnotatedPackages", "org.tom.nettapoc")
+        option("NullAway:SuggestSuppressions", "true")
+    }
+
+    options.compilerArgs += [
+            "-Xlint:all",
+            "-Werror",
+            "--should-stop=ifError=FLOW"
+    ]
+}
+
+tasks.withType(Checkstyle).configureEach {
+    ignoreFailures = false
+    showViolations = true
+
+    reports {
+        xml.required.set(false)
+        html.required.set(true)
+        html.outputLocation.set(layout.buildDirectory.file("$reports/checkstyle/checkstyle.html"))
+    }
 }
 
 tasks.named('test') {

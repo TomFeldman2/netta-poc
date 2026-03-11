@@ -25,15 +25,7 @@ public class Cache<E extends Entity> {
 
     private final ReadWriteLock rwLock = new ReentrantReadWriteLock(true);
 
-    private volatile Long currentVersion;
-
-    public Cache() {
-        currentVersion = null;
-    }
-
-    public Cache(Long initialVersion) {
-        currentVersion = initialVersion;
-    }
+    private volatile Long currentVersion = 0L;
 
     public void applyDeltaToCache(CacheDelta<E> delta) {
         Long responseVersion = delta.nextDataVersion();
@@ -85,6 +77,10 @@ public class Cache<E extends Entity> {
         if (oldEntity != null) {
             Long oldVersion = oldEntity.getDataVersion();
             Set<String> ids = versionIndex.get(oldVersion);
+            if (ids == null) {
+                throw new IllegalStateException("missing ids for version " + oldVersion);
+            }
+
             ids.remove(id);
             if (ids.isEmpty()) {
                 versionIndex.remove(oldVersion);
@@ -96,6 +92,10 @@ public class Cache<E extends Entity> {
         if (oldVersion == null) return;
 
         Set<String> ids = deletedIndex.get(oldVersion);
+        if (ids == null) {
+            throw new IllegalStateException("missing ids for version " + oldVersion);
+        }
+
         ids.remove(id);
         if (ids.isEmpty()) {
             deletedIndex.remove(oldVersion);
@@ -147,7 +147,7 @@ public class Cache<E extends Entity> {
         }
     }
 
-    public E getById(String id) {
-        return entitiesById.get(id);
+    public Optional<E> getById(String id) {
+        return Optional.ofNullable(entitiesById.get(id));
     }
 }

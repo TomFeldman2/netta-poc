@@ -1,5 +1,6 @@
 package org.tom.nettapoc.generic;
 
+import java.util.Comparator;
 import java.util.Objects;
 
 public abstract class Entity implements Comparable<Entity> {
@@ -9,13 +10,12 @@ public abstract class Entity implements Comparable<Entity> {
 
     @Override
     public int compareTo(Entity other) {
-        if (other == null) return 1;
-        if (this.getDataVersion() == null && other.getDataVersion() == null) return 0;
-        if (this.getDataVersion() == null) return -1;
-        if (other.getDataVersion() == null) return 1;
-        return this.getDataVersion().compareTo(other.getDataVersion());
+        if (other.getId().equals(this.getId())) return 0;
+
+        return Comparator.nullsFirst(Comparator.comparingLong(Entity::getDataVersion)).compare(this, other);
     }
 
+    @SuppressWarnings("EqualsGetClass")
     @Override
     public boolean equals(Object other) {
         if (this == other) {
