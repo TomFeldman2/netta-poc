@@ -1,12 +1,14 @@
 package org.tom.nettapoc.generic;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class CacheTest {
 
@@ -17,7 +19,8 @@ class CacheTest {
         cache = new Cache<>();
     }
 
-    private CacheDelta<TestEntity> deltaWithData(List<TestEntity> data, List<String> deleted, Long version) {
+    private CacheDelta<TestEntity> deltaWithData(
+            List<TestEntity> data, List<String> deleted, Long version) {
         return new CacheDelta<>(data, deleted, version);
     }
 
@@ -28,7 +31,8 @@ class CacheTest {
 
     @Test
     void testAddSingleEntitySetsVersion() {
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
 
         CacheDelta<TestEntity> delta = cache.getDelta(0L);
         assertEquals(10, cache.getCurrentVersion());
@@ -39,8 +43,10 @@ class CacheTest {
 
     @Test
     void testUpdateEntityIncreasesVersion() {
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 5L)), List.of(), 5L));
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "B", 8L)), List.of(), 8L));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "A", 5L)), List.of(), 5L));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "B", 8L)), List.of(), 8L));
 
         CacheDelta<TestEntity> delta = cache.getDelta(0L);
         assertEquals(8, cache.getCurrentVersion());
@@ -51,23 +57,35 @@ class CacheTest {
 
     @Test
     void testVersionRegressionOnUpdateThrows() {
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 9L)), List.of(), 9L)));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
+        IllegalArgumentException ex =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                cache.applyDeltaToCache(
+                                        deltaWithData(
+                                                List.of(new TestEntity("1", "A", 9L)),
+                                                List.of(),
+                                                9L)));
         assertThat(ex.getMessage()).contains("older than current");
     }
 
     @Test
     void testVersionRegressionOnDeleteThrows() {
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> cache.applyDeltaToCache(deltaWithData(List.of(), List.of("1"), 9L)));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
+        IllegalArgumentException ex =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> cache.applyDeltaToCache(deltaWithData(List.of(), List.of("1"), 9L)));
         assertThat(ex.getMessage()).contains("older than current");
     }
 
     @Test
     void testDeleteRemovesEntity() {
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 3L)), List.of(), 3L));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "A", 3L)), List.of(), 3L));
         cache.applyDeltaToCache(deltaWithData(List.of(), List.of("1"), 4L));
 
         CacheDelta<TestEntity> delta = cache.getDelta(0L);
@@ -88,22 +106,27 @@ class CacheTest {
 
     @Test
     void testReAddAfterDelete() {
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 1L)), List.of(), 1L));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "A", 1L)), List.of(), 1L));
         cache.applyDeltaToCache(deltaWithData(List.of(), List.of("1"), 2L));
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "B", 3L)), List.of(), 3L));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "B", 3L)), List.of(), 3L));
 
         CacheDelta<TestEntity> delta = cache.getDelta(0L);
         assertEquals(3, cache.getCurrentVersion());
         assertFalse(delta.deleted().contains("1"));
-        assertThat(cache.getById("1")).isPresent().hasValueSatisfying(e -> assertThat(e.getValue()).isEqualTo("B"));
-
+        assertThat(cache.getById("1"))
+                .isPresent()
+                .hasValueSatisfying(e -> assertThat(e.getValue()).isEqualTo("B"));
     }
 
     @Test
     void testMultipleEntitiesSameVersion() {
-        cache.applyDeltaToCache(deltaWithData(List.of(
-                new TestEntity("1", "A", 5L),
-                new TestEntity("2", "B", 5L)), List.of(), 5L));
+        cache.applyDeltaToCache(
+                deltaWithData(
+                        List.of(new TestEntity("1", "A", 5L), new TestEntity("2", "B", 5L)),
+                        List.of(),
+                        5L));
 
         CacheDelta<TestEntity> delta = cache.getDelta(0L);
         assertEquals(5, cache.getCurrentVersion());
@@ -112,7 +135,8 @@ class CacheTest {
 
     @Test
     void testGetDeltaFromFutureReturnsEmpty() {
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 1L)), List.of(), 1L));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "A", 1L)), List.of(), 1L));
 
         CacheDelta<TestEntity> delta = cache.getDelta(10L);
         assertTrue(delta.data().isEmpty());
@@ -139,11 +163,14 @@ class CacheTest {
 
     @Test
     void testAddUpdatesVersionIndexCorrectly() {
-        cache.applyDeltaToCache(deltaWithData(List.of(
-                new TestEntity("1", "A", 5L),
-                new TestEntity("2", "B", 10L)), List.of(), 10L));
-        cache.applyDeltaToCache(deltaWithData(List.of(
-                new TestEntity("1", "C", 12L)), List.of(), 12L)); // update existing
+        cache.applyDeltaToCache(
+                deltaWithData(
+                        List.of(new TestEntity("1", "A", 5L), new TestEntity("2", "B", 10L)),
+                        List.of(),
+                        10L));
+        cache.applyDeltaToCache(
+                deltaWithData(
+                        List.of(new TestEntity("1", "C", 12L)), List.of(), 12L)); // update existing
 
         CacheDelta<TestEntity> delta = cache.getDelta(5L);
         assertEquals(2, delta.data().size());
@@ -172,11 +199,13 @@ class CacheTest {
         CacheDelta<TestEntity> deltaBefore = cache.getDelta(0L);
         assertTrue(deltaBefore.deleted().contains("1"));
 
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "Restored", 6L)), List.of(), 6L));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "Restored", 6L)), List.of(), 6L));
         CacheDelta<TestEntity> deltaAfter = cache.getDelta(0L);
         assertFalse(deltaAfter.deleted().contains("1"));
-        assertThat(cache.getById("1")).isPresent().hasValueSatisfying(e -> assertThat(e.getValue()).isEqualTo("Restored"));
-
+        assertThat(cache.getById("1"))
+                .isPresent()
+                .hasValueSatisfying(e -> assertThat(e.getValue()).isEqualTo("Restored"));
     }
 
     @Test
@@ -190,26 +219,43 @@ class CacheTest {
         CacheDelta<TestEntity> deltaBefore = cache.getDelta(0L);
         assertTrue(deltaBefore.deleted().contains("reAddMe"));
 
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("reAddMe", "I’m Back", 11L)), List.of(), 11L));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("reAddMe", "I’m Back", 11L)), List.of(), 11L));
         CacheDelta<TestEntity> deltaAfter = cache.getDelta(0L);
         assertFalse(deltaAfter.deleted().contains("reAddMe"));
-        assertThat(cache.getById("reAddMe")).isPresent().hasValueSatisfying(e -> assertThat(e.getValue()).isEqualTo("I’m Back"));
-
+        assertThat(cache.getById("reAddMe"))
+                .isPresent()
+                .hasValueSatisfying(e -> assertThat(e.getValue()).isEqualTo("I’m Back"));
     }
 
     @Test
     void testCheckVersionRejectsOlder() {
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "B", 9L)), List.of(), 9L)));
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
+        IllegalArgumentException ex =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                cache.applyDeltaToCache(
+                                        deltaWithData(
+                                                List.of(new TestEntity("1", "B", 9L)),
+                                                List.of(),
+                                                9L)));
         assertThat(ex.getMessage()).contains("older than current");
     }
 
     @Test
     void testCheckVersionAcceptsEqualVersion() {
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
-        cache.applyDeltaToCache(deltaWithData(List.of(new TestEntity("1", "B", 10L)), List.of(), 10L)); // equal version allowed
+        cache.applyDeltaToCache(
+                deltaWithData(List.of(new TestEntity("1", "A", 10L)), List.of(), 10L));
+        cache.applyDeltaToCache(
+                deltaWithData(
+                        List.of(new TestEntity("1", "B", 10L)),
+                        List.of(),
+                        10L)); // equal version allowed
 
-        assertThat(cache.getById("1")).isPresent().hasValueSatisfying(e -> assertThat(e.getValue()).isEqualTo("B"));
+        assertThat(cache.getById("1"))
+                .isPresent()
+                .hasValueSatisfying(e -> assertThat(e.getValue()).isEqualTo("B"));
     }
 }

@@ -1,16 +1,23 @@
 package org.tom.nettapoc.generic;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Collectors;
 
 /**
- * Thread-safe-versioned cache optimized for
- * single writer thread and multiple concurrent readers.
- * <p>
- * Enforces monotonic dataVersion updates: any new update or delete
- * must have version ≥ current cache version or else throws.
+ * Thread-safe-versioned cache optimized for single writer thread and multiple concurrent readers.
+ *
+ * <p>Enforces monotonic dataVersion updates: any new update or delete must have version ≥ current
+ * cache version or else throws.
  *
  * @param <E> Entity type implementing Entity
  */
@@ -18,7 +25,6 @@ public class Cache<E extends Entity> {
 
     private final Map<String, E> entitiesById = new HashMap<>();
     private final NavigableMap<Long, Set<String>> versionIndex = new TreeMap<>();
-
 
     private final Map<String, Long> deletedIdsToVersion = new HashMap<>();
     private final NavigableMap<Long, Set<String>> deletedIndex = new TreeMap<>();
@@ -89,7 +95,9 @@ public class Cache<E extends Entity> {
         }
 
         Long oldVersion = deletedIdsToVersion.remove(id);
-        if (oldVersion == null) return;
+        if (oldVersion == null) {
+            return;
+        }
 
         Set<String> ids = deletedIndex.get(oldVersion);
         if (ids == null) {
@@ -108,8 +116,7 @@ public class Cache<E extends Entity> {
             return new CacheDelta<>(
                     getEntitiesFromVersion(version),
                     getDeletedFromVersion(version),
-                    currentVersion
-            );
+                    currentVersion);
         } finally {
             rwLock.readLock().unlock();
         }
@@ -129,9 +136,7 @@ public class Cache<E extends Entity> {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Gets the current highest version in the cache.
-     */
+    /** Gets the current highest version in the cache. */
     public Long getCurrentVersion() {
         return currentVersion;
     }
@@ -141,9 +146,12 @@ public class Cache<E extends Entity> {
     }
 
     public void checkVersion(Long newVersion) {
-        if (currentVersion != null && newVersion.compareTo(currentVersion) < 0) {
+        if (newVersion.compareTo(currentVersion) < 0) {
             throw new IllegalArgumentException(
-                    "New version " + newVersion + " is older than current cache version " + currentVersion);
+                    "New version "
+                            + newVersion
+                            + " is older than current cache version "
+                            + currentVersion);
         }
     }
 

@@ -10,9 +10,12 @@ public abstract class Entity implements Comparable<Entity> {
 
     @Override
     public int compareTo(Entity other) {
-        if (other.getId().equals(this.getId())) return 0;
+        if (other.getId().equals(this.getId())) {
+            return 0;
+        }
 
-        return Comparator.nullsFirst(Comparator.comparingLong(Entity::getDataVersion)).compare(this, other);
+        return Comparator.nullsFirst(Comparator.comparingLong(Entity::getDataVersion))
+                .compare(this, other);
     }
 
     @SuppressWarnings("EqualsGetClass")

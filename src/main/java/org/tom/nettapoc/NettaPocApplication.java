@@ -9,5 +9,4 @@ public class NettaPocApplication {
     public static void main(String[] args) {
         SpringApplication.run(NettaPocApplication.class, args);
     }
-
 }
