@@ -34,6 +34,10 @@ repositories {
 	mavenCentral()
 }
 
+configurations {
+	mirror
+}
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
@@ -44,6 +48,116 @@ dependencies {
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+	mirror platform("org.springframework.boot:spring-boot-dependencies:3.2.5")
+
+	mirror "org.springframework.boot:spring-boot-starter-web"
+	mirror "org.springframework.boot:spring-boot-starter-actuator"
+}
+
+import org.gradle.maven.MavenModule
+import org.gradle.maven.MavenPomArtifact
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+repositories {
+	mavenCentral()
+}
+
+configurations {
+	mirror
+}
+
+dependencies {
+	mirror platform("org.springframework.boot:spring-boot-dependencies:3.2.5")
+
+	mirror "org.springframework.boot:spring-boot-starter-web"
+	mirror "org.springframework.boot:spring-boot-starter-actuator"
+}
+
+tasks.register("mirrorDependencies") {
+
+	doLast {
+
+		def outputDir = file("$projectDir/maven-mirror")
+		outputDir.mkdirs()
+
+		println "Mirroring dependencies to: $outputDir"
+
+		/*
+         * STEP 1
+         * Resolve all JAR artifacts
+         */
+
+		def resolvedArtifacts = configurations.mirror.resolvedConfiguration.resolvedArtifacts
+
+		println "Resolved ${resolvedArtifacts.size()} artifacts"
+
+		resolvedArtifacts.each { artifact ->
+
+			def module = artifact.moduleVersion.id
+			def groupPath = module.group.replace('.', '/')
+
+			def moduleDir = new File(
+					outputDir,
+					"$groupPath/${module.name}/${module.version}"
+			)
+
+			moduleDir.mkdirs()
+
+			def targetFile = new File(
+					moduleDir,
+					"${module.name}-${module.version}.${artifact.extension}"
+			)
+
+			copy {
+				from artifact.file
+				into moduleDir
+				rename { targetFile.name }
+			}
+
+			println "Copied JAR: ${module.group}:${module.name}:${module.version}"
+		}
+
+		/*
+         * STEP 2
+         * Resolve POM files
+         */
+
+		def componentIds = resolvedArtifacts
+				.collect { it.id.componentIdentifier }
+				.findAll { it instanceof ModuleComponentIdentifier }
+
+		def result = dependencies.createArtifactResolutionQuery()
+				.forComponents(componentIds)
+				.withArtifacts(MavenModule, MavenPomArtifact)
+				.execute()
+
+		result.resolvedComponents.each { component ->
+
+			def id = component.id
+			def groupPath = id.group.replace('.', '/')
+
+			def moduleDir = new File(
+					outputDir,
+					"$groupPath/${id.module}/${id.version}"
+			)
+
+			moduleDir.mkdirs()
+
+			component.getArtifacts(MavenPomArtifact).each { pom ->
+
+				copy {
+					from pom.file
+					into moduleDir
+					rename { "${id.module}-${id.version}.pom" }
+				}
+
+				println "Copied POM: ${id.group}:${id.module}:${id.version}"
+			}
+		}
+
+		println "Mirror complete"
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {
