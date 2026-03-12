@@ -5,6 +5,7 @@ import java.util.Set;
 
 public interface EntityDescriptor<E extends Entity> {
     Class<E> getEntityClass();
+    boolean isMain();
     default String getEntityName() {
         return getEntityClass().getSimpleName();
     }

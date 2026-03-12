@@ -1,12 +1,24 @@
 package org.tom.nettapoc.generic;
 
+import lombok.Getter;
+
 import java.util.Comparator;
 import java.util.Objects;
 
 public abstract class Entity implements Comparable<Entity> {
-    public abstract Long getDataVersion();
 
-    public abstract String getId();
+    @Getter
+    private final  String id;
+    private final Long sequence;
+
+    protected Entity(String id, Long sequence) {
+        this.id = id;
+        this.sequence = sequence;
+    }
+
+    public Long getDataVersion() {
+        return sequence;
+    }
 
     @Override
     public int compareTo(Entity other) {
