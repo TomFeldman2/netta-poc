@@ -1,6 +1,5 @@
 package org.tom.nettapoc.impl.entities.D;
 
-
 import org.tom.nettapoc.generic.EntityDescriptor;
 
 public class DDescriptor implements EntityDescriptor<DLinked> {

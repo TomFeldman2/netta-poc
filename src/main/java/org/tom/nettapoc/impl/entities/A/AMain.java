@@ -1,9 +1,8 @@
 package org.tom.nettapoc.impl.entities.A;
 
+import java.util.List;
 import lombok.Getter;
 import org.tom.nettapoc.generic.Entity;
-
-import java.util.List;
 
 @Getter
 public class AMain extends Entity {

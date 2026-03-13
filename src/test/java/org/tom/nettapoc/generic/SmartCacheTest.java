@@ -1,5 +1,8 @@
 package org.tom.nettapoc.generic;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.tom.nettapoc.impl.entities.A.ADescriptor;
 import org.tom.nettapoc.impl.entities.A.AMain;
@@ -9,11 +12,6 @@ import org.tom.nettapoc.impl.entities.C.CDescriptor;
 import org.tom.nettapoc.impl.entities.C.CLinked;
 import org.tom.nettapoc.impl.entities.D.DDescriptor;
 import org.tom.nettapoc.impl.entities.D.DLinked;
-
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
 
 class SmartCacheTest {
     SmartCacheRegistry registry = new SmartCacheRegistry();
@@ -33,7 +31,6 @@ class SmartCacheTest {
 
         // AMain links to C1 and D1
         AMain a1 = new AMain("A1", 0L, "", List.of("C1"), List.of(new AMain.Inner(List.of("D1"))));
-
 
         // Apply delta through SmartCache (propagates RC)
         cCache.addDelta(new CacheDelta<>(List.of(c1), List.of(), 1L));

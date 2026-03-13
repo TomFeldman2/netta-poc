@@ -3,8 +3,6 @@ package org.tom.nettapoc.impl.entities.B;
 import lombok.Getter;
 import org.tom.nettapoc.generic.Entity;
 
-import java.util.List;
-
 @Getter
 public class BMain extends Entity {
     private final String name;

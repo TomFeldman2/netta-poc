@@ -1,12 +1,10 @@
 package org.tom.nettapoc.impl.entities.C;
 
-
+import java.util.Map;
+import java.util.Set;
 import org.tom.nettapoc.generic.Entity;
 import org.tom.nettapoc.generic.EntityDescriptor;
 import org.tom.nettapoc.impl.entities.D.DLinked;
-
-import java.util.Map;
-import java.util.Set;
 
 public class CDescriptor implements EntityDescriptor<CLinked> {
     @Override

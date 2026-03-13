@@ -2,7 +2,9 @@ package org.tom.nettapoc.generic;
 
 public interface Interceptor<E extends Entity> {
     void begin();
+
     void end();
+
     void onCreate(E newEntity);
 
     void onUpdate(E oldEntity, E newEntity);
@@ -12,24 +14,19 @@ public interface Interceptor<E extends Entity> {
     static <T extends Entity> Interceptor<T> noOp() {
         return new Interceptor<>() {
             @Override
-            public void begin() {
-            }
+            public void begin() {}
 
             @Override
-            public void end() {
-            }
+            public void end() {}
 
             @Override
-            public void onCreate(T newEntity) {
-            }
+            public void onCreate(T newEntity) {}
 
             @Override
-            public void onUpdate(T oldEntity, T newEntity) {
-            }
+            public void onUpdate(T oldEntity, T newEntity) {}
 
             @Override
-            public void onDelete(T entity) {
-            }
+            public void onDelete(T entity) {}
         };
     }
 }

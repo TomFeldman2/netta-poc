@@ -1,14 +1,13 @@
 package org.tom.nettapoc.generic;
 
-import lombok.AccessLevel;
-import lombok.Getter;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import lombok.AccessLevel;
+import lombok.Getter;
 
 @Getter(AccessLevel.PACKAGE)
 public class SmartCache<E extends Entity> {
@@ -24,7 +23,8 @@ public class SmartCache<E extends Entity> {
         this.registry = registry;
     }
 
-    public static <E extends Entity> SmartCache<E> create(SmartCacheRegistry registry, EntityDescriptor<E> descriptor) {
+    public static <E extends Entity> SmartCache<E> create(
+            SmartCacheRegistry registry, EntityDescriptor<E> descriptor) {
         SmartCache<E> cache = new SmartCache<>(descriptor, registry);
         registry.register(cache);
         return cache;
@@ -36,23 +36,33 @@ public class SmartCache<E extends Entity> {
         for (E entity : delta.data()) {
             var linkedEntities = descriptor.getLinkedEntities(entity);
             for (var entry : linkedEntities.entrySet()) {
-                Map<String, Integer> otherRc = entityTypeToChanges.computeIfAbsent(entry.getKey(), k -> new HashMap<>());
+                Map<String, Integer> otherRc =
+                        entityTypeToChanges.computeIfAbsent(entry.getKey(), k -> new HashMap<>());
                 entry.getValue().forEach(id -> otherRc.put(id, otherRc.getOrDefault(id, 0) + 1));
             }
 
-
-            var oldLinkedEntities = cache.getById(entity.getId()).map(descriptor::getLinkedEntities).orElse(Map.of());
+            var oldLinkedEntities =
+                    cache.getById(entity.getId())
+                            .map(descriptor::getLinkedEntities)
+                            .orElse(Map.of());
             for (var entry : oldLinkedEntities.entrySet()) {
-                Map<String, Integer> otherRc = entityTypeToChanges.computeIfAbsent(entry.getKey(), k -> new HashMap<>());
+                Map<String, Integer> otherRc =
+                        entityTypeToChanges.computeIfAbsent(entry.getKey(), k -> new HashMap<>());
                 entry.getValue().forEach(id -> otherRc.put(id, otherRc.getOrDefault(id, 0) - 1));
             }
         }
 
         for (String id : delta.deleted()) {
-            var oldLinkedEntities = cache.getById(id).map(descriptor::getLinkedEntities).orElse(Map.of());
+            var oldLinkedEntities =
+                    cache.getById(id).map(descriptor::getLinkedEntities).orElse(Map.of());
             for (var entry : oldLinkedEntities.entrySet()) {
-                Map<String, Integer> otherRc = entityTypeToChanges.computeIfAbsent(entry.getKey(), k -> new HashMap<>());
-                entry.getValue().forEach(linkedId -> otherRc.put(linkedId, otherRc.getOrDefault(linkedId, 0) - 1));
+                Map<String, Integer> otherRc =
+                        entityTypeToChanges.computeIfAbsent(entry.getKey(), k -> new HashMap<>());
+                entry.getValue()
+                        .forEach(
+                                linkedId ->
+                                        otherRc.put(
+                                                linkedId, otherRc.getOrDefault(linkedId, 0) - 1));
             }
         }
 
@@ -76,18 +86,21 @@ public class SmartCache<E extends Entity> {
     }
 
     private boolean adjustRc(String key, Integer value) {
-        AtomicInteger val = rc.compute(key, (k, v) -> {
-            boolean exist = true;
-            if (v == null) {
-                exist = false;
-                v = new AtomicInteger(0);
-            }
-            int newVal = v.addAndGet(value);
-            if (exist && newVal <= 0) {
-                return null;
-            }
-            return v;
-        });
+        AtomicInteger val =
+                rc.compute(
+                        key,
+                        (k, v) -> {
+                            boolean exist = true;
+                            if (v == null) {
+                                exist = false;
+                                v = new AtomicInteger(0);
+                            }
+                            int newVal = v.addAndGet(value);
+                            if (exist && newVal <= 0) {
+                                return null;
+                            }
+                            return v;
+                        });
 
         return val == null;
     }

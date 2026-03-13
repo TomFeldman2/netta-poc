@@ -10,5 +10,4 @@ public class TestEntity extends Entity {
         super(id, sequence);
         this.value = value;
     }
-
 }

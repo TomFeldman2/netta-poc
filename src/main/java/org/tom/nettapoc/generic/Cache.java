@@ -1,7 +1,5 @@
 package org.tom.nettapoc.generic;
 
-import org.jspecify.annotations.Nullable;
-
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,6 +13,7 @@ import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Thread-safe-versioned cache optimized for single writer thread and multiple concurrent readers.
@@ -50,17 +49,18 @@ public class Cache<E extends Entity> {
         Long responseVersion = delta.nextDataVersion();
         checkVersion(responseVersion);
 
-        safeWrite(() -> {
-            if (delta.data() != null) {
-                delta.data().forEach(this::add);
-            }
+        safeWrite(
+                () -> {
+                    if (delta.data() != null) {
+                        delta.data().forEach(this::add);
+                    }
 
-            if (delta.deleted() != null) {
-                delta.deleted().forEach(id -> delete(id, responseVersion));
-            }
+                    if (delta.deleted() != null) {
+                        delta.deleted().forEach(id -> delete(id, responseVersion));
+                    }
 
-            commit(responseVersion);
-        });
+                    commit(responseVersion);
+                });
     }
 
     /**
@@ -76,7 +76,7 @@ public class Cache<E extends Entity> {
         versionIndex.computeIfAbsent(entity.getDataVersion(), k -> new HashSet<>()).add(id);
 
         if (prev == null) {
-        interceptor.onCreate(entity);
+            interceptor.onCreate(entity);
 
         } else {
             interceptor.onUpdate(prev, entity);
@@ -137,11 +137,12 @@ public class Cache<E extends Entity> {
     }
 
     public CacheDelta<E> getDelta(Long version) {
-        return safeRead(() -> new CacheDelta<>(
-                getEntitiesFromVersion(version),
-                getDeletedFromVersion(version),
-                currentVersion)
-        );
+        return safeRead(
+                () ->
+                        new CacheDelta<>(
+                                getEntitiesFromVersion(version),
+                                getDeletedFromVersion(version),
+                                currentVersion));
     }
 
     private List<E> getEntitiesFromVersion(Long fromVersion) {
@@ -158,9 +159,7 @@ public class Cache<E extends Entity> {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Gets the current highest version in the cache.
-     */
+    /** Gets the current highest version in the cache. */
     public Long getCurrentVersion() {
         return currentVersion;
     }
