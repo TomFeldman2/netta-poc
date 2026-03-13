@@ -1,5 +1,7 @@
 package org.tom.nettapoc.generic;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +13,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -33,12 +36,21 @@ public class Cache<E extends Entity> {
 
     private volatile Long currentVersion = 0L;
 
+    private final Interceptor<E> interceptor;
+
+    public Cache(Interceptor<E> interceptor) {
+        this.interceptor = interceptor;
+    }
+
+    public Cache() {
+        this(Interceptor.noOp());
+    }
+
     public void applyDeltaToCache(CacheDelta<E> delta) {
         Long responseVersion = delta.nextDataVersion();
         checkVersion(responseVersion);
 
-        rwLock.writeLock().lock();
-        try {
+        safeWrite(() -> {
             if (delta.data() != null) {
                 delta.data().forEach(this::add);
             }
@@ -48,9 +60,7 @@ public class Cache<E extends Entity> {
             }
 
             commit(responseVersion);
-        } finally {
-            rwLock.writeLock().unlock();
-        }
+        });
     }
 
     /**
@@ -60,10 +70,17 @@ public class Cache<E extends Entity> {
      */
     private void add(E entity) {
         String id = entity.getId();
-        removeFromCache(id);
+        E prev = doRemoveFromCache(id);
 
         entitiesById.put(id, entity);
         versionIndex.computeIfAbsent(entity.getDataVersion(), k -> new HashSet<>()).add(id);
+
+        if (prev == null) {
+        interceptor.onCreate(entity);
+
+        } else {
+            interceptor.onUpdate(prev, entity);
+        }
     }
 
     /**
@@ -72,13 +89,20 @@ public class Cache<E extends Entity> {
      * @throws IllegalArgumentException if deletionVersion < currentVersion
      */
     private void delete(String id, Long deletionVersion) {
-        removeFromCache(id);
+        E entity = doRemoveFromCache(id);
 
-        deletedIdsToVersion.put(id, deletionVersion);
-        deletedIndex.computeIfAbsent(deletionVersion, k -> new HashSet<>()).add(id);
+        if (entity != null) {
+            deletedIdsToVersion.put(id, deletionVersion);
+            deletedIndex.computeIfAbsent(deletionVersion, k -> new HashSet<>()).add(id);
+            interceptor.onDelete(entity);
+        }
     }
 
-    private void removeFromCache(String id) {
+    public void removeFromCache(String id) {
+        safeWrite(() -> doRemoveFromCache(id));
+    }
+
+    private @Nullable E doRemoveFromCache(String id) {
         E oldEntity = entitiesById.remove(id);
         if (oldEntity != null) {
             Long oldVersion = oldEntity.getDataVersion();
@@ -91,12 +115,12 @@ public class Cache<E extends Entity> {
             if (ids.isEmpty()) {
                 versionIndex.remove(oldVersion);
             }
-            return;
+            return oldEntity;
         }
 
         Long oldVersion = deletedIdsToVersion.remove(id);
         if (oldVersion == null) {
-            return;
+            return oldEntity;
         }
 
         Set<String> ids = deletedIndex.get(oldVersion);
@@ -108,18 +132,16 @@ public class Cache<E extends Entity> {
         if (ids.isEmpty()) {
             deletedIndex.remove(oldVersion);
         }
+
+        return oldEntity;
     }
 
     public CacheDelta<E> getDelta(Long version) {
-        rwLock.readLock().lock();
-        try {
-            return new CacheDelta<>(
-                    getEntitiesFromVersion(version),
-                    getDeletedFromVersion(version),
-                    currentVersion);
-        } finally {
-            rwLock.readLock().unlock();
-        }
+        return safeRead(() -> new CacheDelta<>(
+                getEntitiesFromVersion(version),
+                getDeletedFromVersion(version),
+                currentVersion)
+        );
     }
 
     private List<E> getEntitiesFromVersion(Long fromVersion) {
@@ -136,7 +158,9 @@ public class Cache<E extends Entity> {
                 .collect(Collectors.toList());
     }
 
-    /** Gets the current highest version in the cache. */
+    /**
+     * Gets the current highest version in the cache.
+     */
     public Long getCurrentVersion() {
         return currentVersion;
     }
@@ -145,7 +169,7 @@ public class Cache<E extends Entity> {
         currentVersion = newVersion;
     }
 
-    public void checkVersion(Long newVersion) {
+    private void checkVersion(Long newVersion) {
         if (newVersion.compareTo(currentVersion) < 0) {
             throw new IllegalArgumentException(
                     "New version "
@@ -156,6 +180,24 @@ public class Cache<E extends Entity> {
     }
 
     public Optional<E> getById(String id) {
-        return Optional.ofNullable(entitiesById.get(id));
+        return safeRead(() -> Optional.ofNullable(entitiesById.get(id)));
+    }
+
+    private void safeWrite(Runnable writer) {
+        rwLock.writeLock().lock();
+        try {
+            writer.run();
+        } finally {
+            rwLock.writeLock().unlock();
+        }
+    }
+
+    private <R> R safeRead(Supplier<R> reader) {
+        rwLock.readLock().lock();
+        try {
+            return reader.get();
+        } finally {
+            rwLock.readLock().unlock();
+        }
     }
 }

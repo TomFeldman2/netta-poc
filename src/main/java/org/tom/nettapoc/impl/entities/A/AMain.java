@@ -11,7 +11,7 @@ public class AMain extends Entity {
     private final List<String> cids;
     private final List<Inner> inners;
 
-    protected AMain(String id, Long sequence, String name, List<String> cids, List<Inner> inners) {
+    public AMain(String id, Long sequence, String name, List<String> cids, List<Inner> inners) {
         super(id, sequence);
         this.name = name;
         this.cids = cids;

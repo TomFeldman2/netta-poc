@@ -8,7 +8,7 @@ public class CLinked extends Entity {
     private final String value;
     private final String did;
 
-    protected CLinked(String id, Long sequence, String value, String did) {
+    public CLinked(String id, Long sequence, String value, String did) {
         super(id, sequence);
         this.value = value;
         this.did = did;

@@ -40,6 +40,10 @@ configurations {
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
+
+	compileOnly "org.springframework.boot:spring-boot-configuration-processor"
+	annotationProcessor "org.springframework.boot:spring-boot-configuration-processor"
+
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 
 	compileOnly "org.jspecify:jspecify:1.0.0"
@@ -54,11 +58,65 @@ dependencies {
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
 
-	mirror platform("org.springframework.boot:spring-boot-dependencies:3.2.5")
+tasks.withType(JavaCompile).configureEach {
+	options.errorprone {
+		allErrorsAsWarnings = false
+		disableWarningsInGeneratedCode = true
 
-	mirror "org.springframework.boot:spring-boot-starter-web"
-	mirror "org.springframework.boot:spring-boot-starter-actuator"
+		check("NullAway", CheckSeverity.ERROR)
+
+		option("NullAway:AnnotatedPackages", "org.tom.nettapoc")
+		option("NullAway:SuggestSuppressions", "true")
+	}
+
+	if (name.toLowerCase().contains("test")) {
+		options.errorprone {
+			disable("NullAway")
+		}
+	}
+
+	options.compilerArgs += [
+			"-Xlint:all",
+			"-Xlint:-processing",
+			"-Werror",
+            "--should-stop=ifError=FLOW"
+	]
+}
+
+tasks.withType(Checkstyle).configureEach {
+	ignoreFailures = false
+	showViolations = true
+
+	reports {
+		xml.required.set(true)
+		html.required.set(true)
+		html.outputLocation.set(layout.buildDirectory.file("$reports/checkstyle/checkstyle.html"))
+	}
+}
+
+spotless {
+	// optional: limit format enforcement to just the files changed by this feature branch
+	// ratchetFrom 'origin/main'
+
+	format 'misc', {
+		// define the files to apply `misc` to
+		target '*.gradle', '.gitattributes', '.gitignore'
+
+		// define the steps to apply to those files
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
+
+	java {
+		googleJavaFormat('1.35.0').aosp()
+		formatAnnotations()
+	}
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
 }
 
 tasks.register("mirrorDependencies") {
@@ -147,60 +205,3 @@ tasks.register("mirrorDependencies") {
 	}
 }
 
-tasks.withType(JavaCompile).configureEach {
-	options.errorprone {
-		allErrorsAsWarnings = false
-		disableWarningsInGeneratedCode = true
-
-		check("NullAway", CheckSeverity.ERROR)
-
-		option("NullAway:AnnotatedPackages", "org.tom.nettapoc")
-		option("NullAway:SuggestSuppressions", "true")
-	}
-
-	if (name.toLowerCase().contains("test")) {
-		options.errorprone {
-			disable("NullAway")
-		}
-	}
-
-	options.compilerArgs += [
-			"-Xlint:all",
-			"-Werror",
-            "--should-stop=ifError=FLOW"
-	]
-}
-
-tasks.withType(Checkstyle).configureEach {
-	ignoreFailures = false
-	showViolations = true
-
-	reports {
-		xml.required.set(true)
-		html.required.set(true)
-		html.outputLocation.set(layout.buildDirectory.file("$reports/checkstyle/checkstyle.html"))
-	}
-}
-
-spotless {
-	// optional: limit format enforcement to just the files changed by this feature branch
-	// ratchetFrom 'origin/main'
-
-	format 'misc', {
-		// define the files to apply `misc` to
-		target '*.gradle', '.gitattributes', '.gitignore'
-
-		// define the steps to apply to those files
-		trimTrailingWhitespace()
-		endWithNewline()
-	}
-
-	java {
-		googleJavaFormat('1.35.0').aosp()
-		formatAnnotations()
-	}
-}
-
-tasks.named('test') {
-	useJUnitPlatform()
-}

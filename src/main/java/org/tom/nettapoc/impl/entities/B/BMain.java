@@ -11,7 +11,7 @@ public class BMain extends Entity {
     private final String cid;
     private final String did;
 
-    protected BMain(String id, Long sequence, String name, String cid, String did) {
+    public BMain(String id, Long sequence, String name, String cid, String did) {
         super(id, sequence);
         this.name = name;
         this.cid = cid;

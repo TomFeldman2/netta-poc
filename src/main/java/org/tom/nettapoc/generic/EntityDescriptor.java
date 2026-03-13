@@ -9,7 +9,7 @@ public interface EntityDescriptor<E extends Entity> {
     default String getEntityName() {
         return getEntityClass().getSimpleName();
     }
-    default Map<Class<?>, Set<String>> getLinkedEntities(E entity) {
+    default Map<Class<? extends Entity>, Set<String>> getLinkedEntities(E entity) {
         return Map.of();
     }
 }

@@ -1,5 +1,8 @@
 package org.tom.nettapoc.generic;
 
+import lombok.Getter;
+
+@Getter
 public class TestEntity extends Entity {
     private final String value;
 
@@ -8,7 +11,4 @@ public class TestEntity extends Entity {
         this.value = value;
     }
 
-    public String getValue() {
-        return value;
-    }
 }
